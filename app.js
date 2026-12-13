@@ -9,6 +9,8 @@ const campoMinutos = document.querySelector("#minutos");
 const mensajeError = document.querySelector("#mensaje-error");
 const elementoRacha = document.querySelector("#racha");
 const textoRacha = document.querySelector("#racha-texto");
+const elementoMejorRacha = document.querySelector("#mejor-racha");
+const textoMejorRacha = document.querySelector("#mejor-racha-texto");
 const listaSesiones = document.querySelector("#lista-sesiones");
 
 // Cada sesión se guarda así: { fecha: "2026-12-12", tema: "Matemáticas", minutos: 45 }
@@ -74,6 +76,40 @@ function calcularRacha(lista) {
   return racha;
 }
 
+// Indica si "actual" es el día siguiente a "anterior".
+function esDiaSiguiente(anterior, actual) {
+  const fecha = aFecha(anterior);
+  fecha.setDate(fecha.getDate() + 1);
+  return aTextoFecha(fecha) === actual;
+}
+
+function calcularMejorRacha(lista) {
+  const hoy = aTextoFecha(new Date());
+
+  // Fechas únicas hasta hoy; las futuras no suman.
+  // El formato AAAA-MM-DD permite ordenarlas como texto.
+  const dias = [...new Set(lista.map((sesion) => sesion.fecha))]
+    .filter((fecha) => fecha <= hoy)
+    .sort();
+
+  let mejor = 0;
+  let seguidos = 0;
+
+  for (let i = 0; i < dias.length; i += 1) {
+    if (i > 0 && esDiaSiguiente(dias[i - 1], dias[i])) {
+      seguidos += 1;
+    } else {
+      seguidos = 1;
+    }
+
+    if (seguidos > mejor) {
+      mejor = seguidos;
+    }
+  }
+
+  return mejor;
+}
+
 // --- Guardado ---
 
 function cargarSesiones() {
@@ -100,10 +136,18 @@ function guardarSesiones() {
 
 // --- Pantalla ---
 
-function mostrarRacha() {
+function textoDias(cantidad) {
+  return cantidad === 1 ? "día seguido" : "días seguidos";
+}
+
+function mostrarRachas() {
   const racha = calcularRacha(sesiones);
+  const mejor = calcularMejorRacha(sesiones);
+
   elementoRacha.textContent = racha;
-  textoRacha.textContent = racha === 1 ? "día seguido" : "días seguidos";
+  elementoMejorRacha.textContent = mejor;
+  textoRacha.textContent = textoDias(racha);
+  textoMejorRacha.textContent = textoDias(mejor);
 }
 
 function mostrarSesiones() {
@@ -151,7 +195,7 @@ function mostrarSesiones() {
 }
 
 function mostrarTodo() {
-  mostrarRacha();
+  mostrarRachas();
   mostrarSesiones();
 }
 
